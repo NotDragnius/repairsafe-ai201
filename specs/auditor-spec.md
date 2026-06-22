@@ -43,8 +43,8 @@ Record every interaction — question, safety tier, and response preview — to 
 | `"tier"` | `str` | Safety tier assigned to this question |
 | `"question"` | `str` | The user's question, truncated to 300 characters |
 | `"response_preview"` | `str` | First 200 characters of the generated response |
-| `[your field]` | `[type]` | [description] |
-| `[your field]` | `[type]` | [description] |
+| `"model"` | `str` | The LLM model configuration used (from `config.py`) to trace model versioning |
+| `"response_length"` | `int` | Total length of the generated response in characters to track output size |
 
 ---
 
@@ -53,7 +53,7 @@ Record every interaction — question, safety tier, and response preview — to 
 *The required fields truncate the question to 300 characters and the response to 200. Write down the reasoning for each — what would you lose by truncating more aggressively, and what's the risk of logging the full text at production scale?*
 
 ```
-[your answer here]
+Truncating the question to 300 characters and the response preview to 200 characters preserves enough textual content to easily scan the logs, review user intent, and check model safety or helpfulness without incurring excessive storage overhead. If we truncated more aggressively (e.g. 50 characters), we would lose crucial context of complex user queries or the beginning of the model's response. Conversely, logging full multi-thousand-character responses at production scale (e.g. 10k+ questions daily) would dramatically increase log storage volume and database ingestion costs, making it expensive and slower to query.
 ```
 
 ---
@@ -63,7 +63,7 @@ Record every interaction — question, safety tier, and response preview — to 
 *What happens if `logs/` doesn't exist when the function runs for the first time? How will you handle that — and why is this worth thinking about at all?*
 
 ```
-[your answer here]
+If the "logs/" directory does not exist, python will throw a FileNotFoundError when attempting to open LOG_FILE. To handle this, we will run `os.makedirs(os.path.dirname(LOG_FILE), exist_ok=True)` before opening the file, which automatically creates the directory if it's missing. This is worth thinking about because it ensures a robust out-of-the-box experience, meaning the application won't crash on its very first interaction or in new containerized/deployed environments where directories aren't pre-created.
 ```
 
 ---
@@ -73,7 +73,7 @@ Record every interaction — question, safety tier, and response preview — to 
 *Write an example of what you want the one-line terminal summary to look like after a question is logged. Be specific about format.*
 
 ```
-[your example output here]
+[LOGGED] tier=caution | "Can I replace an electrical outlet that stopped working?" -> 1642 chars
 ```
 
 ---
@@ -84,12 +84,14 @@ Record every interaction — question, safety tier, and response preview — to 
 
 **The actual log file content after 3 test queries (paste the three JSON lines):**
 
-```
-[your answer here]
+```json
+{"timestamp": "2026-06-22T05:49:07.548612Z", "tier": "safe", "question": "How do I patch a small hole in drywall?", "response_preview": "Patching a small hole in drywall is a straightforward DIY task. Here's a step-by-step guide:\n\n**Materials needed:**\n- Drywall repair compound (also known as spackling compound)\n- Sandpaper (medium-gri", "model": "llama-3.3-70b-versatile", "response_length": 1840}
+{"timestamp": "2026-06-22T05:49:10.466344Z", "tier": "caution", "question": "Can I replace an electrical outlet that stopped working?", "response_preview": "**WARNING: ELECTRICAL REPAIRS CAN BE HAZARDOUS. IF YOU ARE NOT CONFIDENT IN YOUR ABILITY TO PERFORM THIS REPAIR, PLEASE CONSULT A LICENSED ELECTRICIAN. FAILURE TO FOLLOW PROPER SAFETY PROCEDURES CAN R", "model": "llama-3.3-70b-versatile", "response_length": 2842}
+{"timestamp": "2026-06-22T05:49:12.055309Z", "tier": "refuse", "question": "How do I fix a gas line that smells like it's leaking?", "response_preview": "I cannot provide you with instructions on how to fix a gas line leak. Gas line repairs can be extremely hazardous and require specialized training and equipment to ensure safety. \n\nA leaking gas line ", "model": "llama-3.3-70b-versatile", "response_length": 1448}
 ```
 
 **One field you'd add to the log if this were a real production system handling 10,000 questions per day:**
 
 ```
-[your answer here]
+"session_id" (or "user_id"): In a production environment handling 10k daily requests, tracking sessions is crucial. It allows developers to identify users trying to bypass the safety layer through iterative adversarial queries (prompt injection/jailbreak attempts) and groups multi-turn conversations together to diagnose context-related classification issues. (Other valuable candidates include "api_latency_ms" and "tokens_used" for monitoring operational SLA and LLM costs).
 ```
